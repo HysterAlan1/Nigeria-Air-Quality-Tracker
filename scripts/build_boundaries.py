@@ -53,7 +53,7 @@ def check(label, states, country):
     shapes = list(states.values())
     tree = shapely.STRtree(shapes)
     left, right = tree.query(shapes, predicate="intersects")
-    overlap = sum(shapes[a].intersection(shapes[b]).area for a, b in zip(left, right) if a < b)
+    overlap = sum(shapes[a].intersection(shapes[b]).area for a, b in zip(left, right, strict=True) if a < b)
     union = shapely.union_all(shapes)
     holes = shapely.get_num_interior_rings(shapely.get_parts(union)).sum()
     west, south, east, north = project(union, to_degrees).bounds
@@ -106,7 +106,8 @@ def main():
     # Coverage simplification moves each shared border once, so neighbours stay joined.
     simplified = shapely.coverage_simplify(list(source.values()), TOLERANCE)
     display = {
-        name: shapely.transform(project(g, to_degrees), lambda xy: xy.round(DECIMALS)) for name, g in zip(source, simplified)
+        name: shapely.transform(project(g, to_degrees), lambda xy: xy.round(DECIMALS))
+        for name, g in zip(source, simplified, strict=True)
     }
     outline = shapely.union_all(list(display.values()))
     in_metres = {name: project(g, to_metres) for name, g in display.items()}

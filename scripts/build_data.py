@@ -33,7 +33,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
+from itertools import pairwise
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -59,7 +60,7 @@ OPENAQ_REQUEST_GAP = 1.05  # seconds; the free tier allows 60 requests a minute
 
 POLLUTANTS = ("pm2_5", "pm10", "nitrogen_dioxide", "sulphur_dioxide", "carbon_monoxide", "ozone", "dust")
 
-# All 36 state capitals and Abuja, plus Aba, Onitsha, Warri and Zaria.
+# Abuja, 35 state capitals, and Lagos in place of Ikeja, plus Aba, Onitsha, Warri and Zaria.
 # Coordinates: GeoNames, through the Open-Meteo geocoding API.
 CITIES = (
     ("Aba", "Abia", 5.1066, 7.3667),
@@ -137,7 +138,7 @@ OPENAQ_PARAMETERS = {
     "co": "carbon_monoxide",
     "o3": "ozone",
 }
-# µg/m³ per ppb at 25 °C and 1 atm (molar mass / 24.45).
+# EPA gas breakpoints are in ppb and ppm, but the feed gives µg/m³. µg/m³ per ppb at 25 °C and 1 atm (molar mass / 24.45).
 UGM3_PER_PPB = {"nitrogen_dioxide": 1.88, "sulphur_dioxide": 2.62, "carbon_monoxide": 1.146, "ozone": 1.96}
 
 log = logging.getLogger("build_data")
@@ -187,7 +188,7 @@ def parse_time(text):
         parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def iso(moment):
@@ -248,7 +249,7 @@ def sub_index(table, concentration):
 
 
 def mean_of(values, needed):
-    """Mean of the values present, or None when fewer than needed are."""
+    """Mean of the values present, or None with too few, because gaps can bias it."""
     present = [v for v in values if v is not None]
     return sum(present) / len(present) if len(present) >= needed else None
 
@@ -331,7 +332,7 @@ class StateLookup:
         """State containing the point, or the nearest one within the tolerance."""
         inside = {}
         for state, ring in self.rings:
-            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+            for (x1, y1), (x2, y2) in pairwise(ring):
                 if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
                     inside[state] = not inside.get(state, False)
         found = next((state for state, is_inside in inside.items() if is_inside), None)
@@ -392,10 +393,16 @@ class History:
 # ---------------------------------------------------------------- features
 
 
-def make_feature(site_id, layer, lon, lat, last_seen, reading_at, now, history, values, series, **extra):
-    stale = last_seen is None or now - last_seen > STALE_AFTER
-    fresh_reading = reading_at is not None and now - reading_at <= STALE_AFTER
-    index = aqi_fields(history.until(series, reading_at) if fresh_reading else {})
+def is_fresh(moment, now):
+    return moment is not None and now - moment <= STALE_AFTER
+
+
+def aqi_at(reading_at, now, history, series):
+    """Averages and AQI for the 24 hours ending at a reading, or nulls if the reading is stale."""
+    return aqi_fields(history.until(series, reading_at) if is_fresh(reading_at, now) else {})
+
+
+def make_feature(site_id, layer, lon, lat, *, last_seen, reading_at, now, history, values, series, **extra):
     return {
         "type": "Feature",
         "id": site_id,
@@ -406,10 +413,10 @@ def make_feature(site_id, layer, lon, lat, last_seen, reading_at, now, history, 
             **extra,
             "last_seen": iso(last_seen),
             "reading_at": iso(reading_at),
-            "stale": stale,
+            "stale": not is_fresh(last_seen, now),
             "carried_forward": False,
             **{name: values.get(name) for name in POLLUTANTS},
-            **index,
+            **aqi_at(reading_at, now, history, series),
         },
     }
 
@@ -423,11 +430,9 @@ def carry_forward(features, history, now):
         p = feature["properties"]
         series = history.earlier(p["id"])
         history.store(p["id"], series)
-        last_seen, reading_at = parse_time(p["last_seen"]), parse_time(p["reading_at"])
-        fresh = reading_at is not None and now - reading_at <= STALE_AFTER
-        p["stale"] = last_seen is None or now - last_seen > STALE_AFTER
+        p["stale"] = not is_fresh(parse_time(p["last_seen"]), now)
         p["carried_forward"] = True
-        p.update(aqi_fields(history.until(series, reading_at) if fresh else {}))
+        p.update(aqi_at(parse_time(p["reading_at"]), now, history, series))
     return features
 
 
@@ -467,8 +472,8 @@ def fetch_cams_batch(cities, history):
                 "longitude": ",".join(str(city[3]) for city in cities),
                 "hourly": ",".join(POLLUTANTS),
                 "timezone": "GMT",
-                "start_hour": history.start.astimezone(timezone.utc).strftime(hour),
-                "end_hour": history.end.astimezone(timezone.utc).strftime(hour),
+                "start_hour": history.start.astimezone(UTC).strftime(hour),
+                "end_hour": history.end.astimezone(UTC).strftime(hour),
             },
         )
     except FeedError as error:
@@ -516,12 +521,12 @@ def build_cams(now, history, states, previous):
                     "cams",
                     lon,
                     lat,
-                    reading_at,
-                    reading_at,
-                    now,
-                    history,
-                    values,
-                    series,
+                    last_seen=reading_at,
+                    reading_at=reading_at,
+                    now=now,
+                    history=history,
+                    values=values,
+                    series=series,
                     name=name,
                     city=name,
                     state=state,
@@ -593,7 +598,7 @@ def read_openaq_station(api, location, now, history, states):
             sensors[sensor["id"]] = (pollutant, sensor["parameter"].get("units"))
 
     readings = {}  # pollutant -> (time, value, sensor id)
-    if last_seen and now - last_seen <= STALE_AFTER:
+    if is_fresh(last_seen, now):
         for row in api.get(f"locations/{location['id']}/latest", limit=100):
             pollutant, units = sensors.get(row.get("sensorsId"), (None, None))
             moment = parse_time((row.get("datetime") or {}).get("utc"))
@@ -606,7 +611,7 @@ def read_openaq_station(api, location, now, history, states):
     readings = {p: r for p, r in readings.items() if reading_at - r[0] <= READING_WINDOW}
 
     series = {}
-    if reading_at and now - reading_at <= STALE_AFTER:
+    if is_fresh(reading_at, now):
         for pollutant in ("pm2_5", "pm10"):
             if pollutant not in readings:
                 continue
@@ -614,7 +619,7 @@ def read_openaq_station(api, location, now, history, states):
             try:
                 rows = api.get(
                     f"sensors/{sensor_id}/hours",
-                    datetime_from=history.start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    datetime_from=history.start.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                     limit=HISTORY_HOURS + 24,
                 )
             except FeedError as error:
@@ -638,12 +643,12 @@ def read_openaq_station(api, location, now, history, states):
         "ground",
         lon,
         lat,
-        last_seen,
-        reading_at,
-        now,
-        history,
-        {p: r[1] for p, r in readings.items()},
-        series,
+        last_seen=last_seen,
+        reading_at=reading_at,
+        now=now,
+        history=history,
+        values={p: r[1] for p, r in readings.items()},
+        series=series,
         name=location.get("name") or f"OpenAQ location {location['id']}",
         city=location.get("locality"),
         state=state,
@@ -702,9 +707,9 @@ def airqo_readings(grid_id, token):
                 pollutant: clean((row.get(field) or {}).get("value"))
                 for field, pollutant in (("pm2_5", "pm2_5"), ("pm10", "pm10"), ("no2", "nitrogen_dioxide"))
             }
-            if moment and site and any(v is not None for v in values.values()):
-                if site not in latest or moment > latest[site][0]:
-                    latest[site] = (moment, values)
+            has_reading = moment and site and any(v is not None for v in values.values())
+            if has_reading and (site not in latest or moment > latest[site][0]):
+                latest[site] = (moment, values)
         skip += limit
         if skip >= (payload.get("meta") or {}).get("total", 0):
             return latest
@@ -744,12 +749,12 @@ def build_airqo(now, history, states, token):
                 "ground",
                 lon,
                 lat,
-                max(seen, default=None),
-                reading_at,
-                now,
-                history,
-                values,
-                series,
+                last_seen=max(seen, default=None),
+                reading_at=reading_at,
+                now=now,
+                history=history,
+                values=values,
+                series=series,
                 name=site.get("name") or site.get("search_name") or site_id,
                 city=site.get("city"),
                 state=state,
@@ -775,7 +780,7 @@ def drop_duplicates(features, history):
     Only pairs from different sources are compared; the one with a reading, then
     the more recently seen, is kept.
     """
-    never = datetime.min.replace(tzinfo=timezone.utc)
+    never = datetime.min.replace(tzinfo=UTC)
 
     def rank(feature):
         p = feature["properties"]
@@ -888,7 +893,7 @@ def collection(name, metadata, features):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)-7s %(message)s")
-    now = datetime.now(timezone.utc).replace(microsecond=0)
+    now = datetime.now(UTC).replace(microsecond=0)
     states = StateLookup(STATES_PATH)
     check_locations(states)
     old_cams, old_stations = load_json(CAMS_PATH), load_json(STATIONS_PATH)
