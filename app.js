@@ -7,7 +7,10 @@ const URLS = {
   country: "data/nigeria_outline.geojson",
 };
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
-const FALLBACK_BOUNDS = [[2.6, 4.2], [14.7, 13.95]]; // used only if the national outline does not load
+const FALLBACK_BOUNDS = [
+  [2.6, 4.2],
+  [14.7, 13.95],
+]; // used only if the national outline does not load
 const NATIONAL_MAX_ZOOM = 7;
 const HOUR = 60 * 60 * 1000;
 const STALE_AFTER = 24 * HOUR;
@@ -20,9 +23,21 @@ const MAX_KM = 300; // everywhere in Nigeria is within 270 km of a listed locati
 const WHO_24H = { pm2_5: 15, pm10: 45 }; // guideline, µg/m³
 
 const POLLUTANTS = [
-  { key: "pm2_5", label: "PM2.5", info: "Very fine particles from smoke, vehicle exhaust and dust. They are small enough to travel deep into the lungs." },
-  { key: "pm10", label: "PM10", info: "Dust, smoke and other particles small enough to breathe in. PM10 includes PM2.5." },
-  { key: "nitrogen_dioxide", label: "Nitrogen dioxide (NO₂)", info: "Gas associated with traffic and fuel combustion." },
+  {
+    key: "pm2_5",
+    label: "PM2.5",
+    info: "Very fine particles from smoke, vehicle exhaust and dust. They are small enough to travel deep into the lungs.",
+  },
+  {
+    key: "pm10",
+    label: "PM10",
+    info: "Dust, smoke and other particles small enough to breathe in. PM10 includes PM2.5.",
+  },
+  {
+    key: "nitrogen_dioxide",
+    label: "Nitrogen dioxide (NO₂)",
+    info: "Gas associated with traffic and fuel combustion.",
+  },
   { key: "sulphur_dioxide", label: "Sulfur dioxide (SO₂)", info: "Gas produced by burning sulfur-containing fuels." },
   { key: "carbon_monoxide", label: "Carbon monoxide (CO)", info: "Gas produced by incomplete fuel combustion." },
   { key: "ozone", label: "Ground-level ozone (O₃)", info: "Pollution formed when other gases react in sunlight." },
@@ -35,11 +50,41 @@ const PRIMARY = ["pm2_5", "pm10"];
 // adjusted from them so that they are easier to tell apart.
 const AQI = [
   { name: "Good", max: 50, pm2_5: 9.0, color: "#00E400", health: "Air pollution poses little or no risk." },
-  { name: "Moderate", max: 100, pm2_5: 35.4, color: "#FFFF00", health: "Acceptable for most people. A few who are unusually sensitive may feel effects." },
-  { name: "Unhealthy for Sensitive Groups", max: 150, pm2_5: 55.4, color: "#F4731C", health: "Children, older adults and people with heart or lung disease may feel effects." },
-  { name: "Unhealthy", max: 200, pm2_5: 125.4, color: "#E11D48", health: "Anyone may feel effects, especially children, older adults and people with heart or lung disease." },
-  { name: "Very Unhealthy", max: 300, pm2_5: 225.4, color: "#7C3AED", health: "The risk of health effects is higher for everyone." },
-  { name: "Hazardous", max: Infinity, pm2_5: Infinity, color: "#4C0519", health: "Everyone is likely to be affected, including healthy people." },
+  {
+    name: "Moderate",
+    max: 100,
+    pm2_5: 35.4,
+    color: "#FFFF00",
+    health: "Acceptable for most people. A few who are unusually sensitive may feel effects.",
+  },
+  {
+    name: "Unhealthy for Sensitive Groups",
+    max: 150,
+    pm2_5: 55.4,
+    color: "#F4731C",
+    health: "Children, older adults and people with heart or lung disease may feel effects.",
+  },
+  {
+    name: "Unhealthy",
+    max: 200,
+    pm2_5: 125.4,
+    color: "#E11D48",
+    health: "Anyone may feel effects, especially children, older adults and people with heart or lung disease.",
+  },
+  {
+    name: "Very Unhealthy",
+    max: 300,
+    pm2_5: 225.4,
+    color: "#7C3AED",
+    health: "The risk of health effects is higher for everyone.",
+  },
+  {
+    name: "Hazardous",
+    max: Infinity,
+    pm2_5: Infinity,
+    color: "#4C0519",
+    health: "Everyone is likely to be affected, including healthy people.",
+  },
 ];
 const NO_AQI = { name: "Not available", color: "#8b95a3", health: "" };
 const INK = "#0f172a";
@@ -90,7 +135,9 @@ function format(value) {
 }
 
 function formatWat(time, options) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour12: false, ...options }).format(new Date(time));
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour12: false, ...options }).format(
+    new Date(time),
+  );
 }
 const formatDateTime = (time) =>
   formatWat(time, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -123,7 +170,8 @@ function median(values) {
 const labelOf = (key) => POLLUTANTS.find((p) => p.key === key).label;
 
 /** The location with the highest 24-hour PM2.5 average. */
-const highest = (list) => list.reduce((top, p) => (isNumber(p.pm2_5_24h_mean) && !(top?.pm2_5_24h_mean >= p.pm2_5_24h_mean) ? p : top), null);
+const highest = (list) =>
+  list.reduce((top, p) => (isNumber(p.pm2_5_24h_mean) && !(top?.pm2_5_24h_mean >= p.pm2_5_24h_mean) ? p : top), null);
 
 const stateLabel = (name) => (name === "Federal Capital Territory" ? name : `${name} State`);
 
@@ -134,7 +182,11 @@ const cities = () => [...state.sites.values()].map((f) => f.properties);
 const dayOf = (time) => formatWat(time, { day: "numeric", month: "short" });
 
 /** The hour the newest readings are for. */
-const dataHour = () => cities().map((p) => p.reading_at).filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+const dataHour = () =>
+  cities()
+    .map((p) => p.reading_at)
+    .filter(Boolean)
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
 
 function renderUpdated() {
   const hour = dataHour();
@@ -176,21 +228,32 @@ function renderSummary() {
   const unit = (text = "") => element("small", { textContent: `${text} µg/m³` });
   const middle = median(list.map((p) => p.pm2_5_24h_mean));
   const truncated = Math.floor(middle * 10 + 1e-6) / 10; // as EPA does before looking up a category
-  $("m-median").replaceChildren(...(list.length
-    ? [format(middle), unit(), " ", categoryTag(AQI.find((c) => truncated <= c.pm2_5))]
-    : ["Not available"]));
+  $("m-median").replaceChildren(
+    ...(list.length
+      ? [format(middle), unit(), " ", categoryTag(AQI.find((c) => truncated <= c.pm2_5))]
+      : ["Not available"]),
+  );
 
   const rated = cities().filter((p) => aqiOf(p) !== NO_AQI);
   const unhealthy = AQI.findIndex((c) => c.name === "Unhealthy");
   const count = rated.filter((p) => AQI.indexOf(aqiOf(p)) >= unhealthy).length;
-  $("m-count").replaceChildren(...(rated.length ? [String(count), element("small", { textContent: ` of ${rated.length}` })] : ["Not available"]));
+  $("m-count").replaceChildren(
+    ...(rated.length ? [String(count), element("small", { textContent: ` of ${rated.length}` })] : ["Not available"]),
+  );
 
   const top = highest(list);
   $("m-highest").disabled = !top;
   $("m-highest").dataset.id = top?.id ?? "";
-  $("m-highest").replaceChildren(...(top
-    ? [element("span", { className: "link", textContent: top.name }), unit(` ${format(top.pm2_5_24h_mean)}`), " ", categoryTag(pollutantAqi(top, "pm2_5"))]
-    : ["Not available"]));
+  $("m-highest").replaceChildren(
+    ...(top
+      ? [
+          element("span", { className: "link", textContent: top.name }),
+          unit(` ${format(top.pm2_5_24h_mean)}`),
+          " ",
+          categoryTag(pollutantAqi(top, "pm2_5")),
+        ]
+      : ["Not available"]),
+  );
 }
 
 /** Colour key. The grey "Not available" entry appears only when a location has no index. */
@@ -202,7 +265,7 @@ function renderLegend() {
       const chip = element("span", { className: "chip" });
       chip.style.background = c.color;
       return element("li", {}, chip, c.name);
-    })
+    }),
   );
 }
 
@@ -213,7 +276,12 @@ function matches(query) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const rank = (name) => (name.toLowerCase().startsWith(q) ? 0 : name.toLowerCase().includes(q) ? 1 : -1);
-  const found = cities().map((p) => ({ name: p.name, detail: p.state, rank: rank(p.name), pick: () => pickCity(p.id) }));
+  const found = cities().map((p) => ({
+    name: p.name,
+    detail: p.state,
+    rank: rank(p.name),
+    pick: () => pickCity(p.id),
+  }));
   for (const { properties: s } of state.states?.features ?? []) {
     const label = stateLabel(s.state);
     found.push({ name: label, detail: s.zone, rank: rank(label), pick: () => pickState(s.state, label) });
@@ -233,7 +301,7 @@ function renderResults() {
       const button = element("button", { type: "button" }, m.name, element("small", { textContent: m.detail }));
       button.addEventListener("click", m.pick);
       return element("li", {}, button);
-    })
+    }),
   );
   if (!found.length) list.append(element("li", { className: "empty", textContent: "No matching city or state" }));
 }
@@ -289,13 +357,20 @@ async function basemapStyle() {
   } catch (error) {
     // State outlines and cities are local data, so the map is still usable.
     console.warn("Basemap unavailable; showing state outlines only.", error);
-    return { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#f4f5f3" } }] };
+    return {
+      version: 8,
+      sources: {},
+      layers: [{ id: "bg", type: "background", paint: { "background-color": "#f4f5f3" } }],
+    };
   }
 }
 
 /** [[west, south], [east, north]] of GeoJSON features, or null when there are none. */
 function boundsOf(features) {
-  const box = [[Infinity, Infinity], [-Infinity, -Infinity]];
+  const box = [
+    [Infinity, Infinity],
+    [-Infinity, -Infinity],
+  ];
   const extend = (c) => {
     if (typeof c[0] !== "number") return c.forEach(extend);
     box[0] = [Math.min(box[0][0], c[0]), Math.min(box[0][1], c[1])];
@@ -319,7 +394,12 @@ function fitClear(features, bounds, options) {
   const frame = map.getContainer().getBoundingClientRect();
   const covered = [...map.getContainer().querySelectorAll(".maplibregl-ctrl"), $("legend")].map((control) => {
     const r = control.getBoundingClientRect();
-    return [r.left - frame.left - gap, r.top - frame.top - label, r.right - frame.left + beside, r.bottom - frame.top + gap];
+    return [
+      r.left - frame.left - gap,
+      r.top - frame.top - label,
+      r.right - frame.left + beside,
+      r.bottom - frame.top + gap,
+    ];
   });
   const mercator = (c) => maplibregl.MercatorCoordinate.fromLngLat(c);
   const west = mercator(bounds[0]);
@@ -339,7 +419,9 @@ function fitClear(features, bounds, options) {
       for (let top = space; top <= spareY - foot + 1; top += 8) {
         const offset = Math.hypot(left - spareX / 2, top - spareY / 2);
         if (best && offset >= best.offset) continue;
-        const hidden = shape.some(([x, y]) => covered.some((r) => x + left > r[0] && x + left < r[2] && y + top > r[1] && y + top < r[3]));
+        const hidden = shape.some(([x, y]) =>
+          covered.some((r) => x + left > r[0] && x + left < r[2] && y + top > r[1] && y + top < r[3]),
+        );
         if (!hidden) best = { offset, left, top };
       }
     }
@@ -354,21 +436,33 @@ function fitClear(features, bounds, options) {
 /** The smallest vertical shift that best keeps other cities off the attribution and legend when the map centres on a city. */
 function clearShift(center, zoom) {
   const frame = map.getContainer().getBoundingClientRect();
-  const boxes = [map.getContainer().querySelector(".maplibregl-ctrl-attrib"), $("legend")].filter(Boolean)
+  const boxes = [map.getContainer().querySelector(".maplibregl-ctrl-attrib"), $("legend")]
+    .filter(Boolean)
     .map((control) => control.getBoundingClientRect())
     .filter((r) => r.top < frame.bottom - 1); // on a narrow page the legend is below the map
   const scale = 512 * 2 ** zoom;
   const middle = maplibregl.MercatorCoordinate.fromLngLat(center);
-  const others = cityPoints().map((p) => [frame.width / 2 + (p.x - middle.x) * scale, frame.height / 2 + (p.y - middle.y) * scale]);
+  const others = cityPoints().map((p) => [
+    frame.width / 2 + (p.x - middle.x) * scale,
+    frame.height / 2 + (p.y - middle.y) * scale,
+  ]);
   // Room for a marker (10 px) with its name beside it (90 px) or below it (36 px).
-  const isCovered = (x, y) => y < frame.height + 24 && boxes.some((r) =>
-    x > r.left - frame.left - 90 && x < r.right - frame.left + 10 && y > r.top - frame.top - 36 && y < r.bottom - frame.top + 24);
+  const isCovered = (x, y) =>
+    y < frame.height + 24 &&
+    boxes.some(
+      (r) =>
+        x > r.left - frame.left - 90 &&
+        x < r.right - frame.left + 10 &&
+        y > r.top - frame.top - 36 &&
+        y < r.bottom - frame.top + 24,
+    );
   const conflicts = (shift) => others.filter(([x, y]) => isCovered(x, y + shift)).length;
   const shifts = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((step) => [-12 * step, 12 * step]);
   return shifts.reduce((best, shift) => (conflicts(shift) < conflicts(best) ? shift : best));
 }
 
-const cityPoints = () => [...state.sites.values()].map((f) => maplibregl.MercatorCoordinate.fromLngLat(f.geometry.coordinates));
+const cityPoints = () =>
+  [...state.sites.values()].map((f) => maplibregl.MercatorCoordinate.fromLngLat(f.geometry.coordinates));
 
 /** Return to the whole country. The selected location is left as it is. */
 function showNigeria(duration = 700) {
@@ -378,7 +472,12 @@ function showNigeria(duration = 700) {
 }
 
 function homeButton() {
-  const button = element("button", { type: "button", title: "Show all Nigeria", ariaLabel: "Show all Nigeria", className: "home" });
+  const button = element("button", {
+    type: "button",
+    title: "Show all Nigeria",
+    ariaLabel: "Show all Nigeria",
+    className: "home",
+  });
   button.innerHTML =
     '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6M5 8.5V16.5h3.5v-4.5h3v4.5H15V8.5"/></svg>';
   button.addEventListener("click", () => showNigeria());
@@ -394,7 +493,10 @@ async function initMap() {
       bounds: nigeriaBounds(),
       minZoom: 3.2, // low enough to fit the country on a small phone
       maxZoom: 10, // closer views would imply more detail than the model has
-      maxBounds: [[-14, -22], [30, 30]], // wide enough to place Nigeria clear of the buttons and legend on a phone
+      maxBounds: [
+        [-14, -22],
+        [30, 30],
+      ], // wide enough to place Nigeria clear of the buttons and legend on a phone
       dragRotate: false,
       pitchWithRotate: false,
       attributionControl: { compact: false },
@@ -408,7 +510,12 @@ async function initMap() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.getContainer().querySelector(".maplibregl-ctrl-group").append(homeButton()); // one stack with + and −
   showNigeria(0);
-  map.getCanvas().setAttribute("aria-label", "Map of air quality estimates. The search field selects the same locations by keyboard.");
+  map
+    .getCanvas()
+    .setAttribute(
+      "aria-label",
+      "Map of air quality estimates. The search field selects the same locations by keyboard.",
+    );
   map.on("movestart", (event) => {
     if (event.originalEvent) nationalView = false;
   });
@@ -423,17 +530,42 @@ function addLayers() {
   // Drawn at 2x. White margin, then a thin dark edge: yellow would be lost on a light map without it.
   // The selected marker is larger, with a wide white halo inside a dark outline.
   for (const { name, color } of [...AQI, NO_AQI]) {
-    map.addImage(`square-${name}`, squareIcon(28, [["#ffffff", 0], [MARKER_EDGE, 2], [color, 4]]), { pixelRatio: 2 });
-    map.addImage(`selected-${name}`, squareIcon(42, [[INK, 0], ["#ffffff", 2], [MARKER_EDGE, 7], [color, 9]]), { pixelRatio: 2 });
+    map.addImage(
+      `square-${name}`,
+      squareIcon(28, [
+        ["#ffffff", 0],
+        [MARKER_EDGE, 2],
+        [color, 4],
+      ]),
+      { pixelRatio: 2 },
+    );
+    map.addImage(
+      `selected-${name}`,
+      squareIcon(42, [
+        [INK, 0],
+        ["#ffffff", 2],
+        [MARKER_EDGE, 7],
+        [color, 9],
+      ]),
+      { pixelRatio: 2 },
+    );
   }
   const empty = { type: "FeatureCollection", features: [] };
 
   map.addSource("states", { type: "geojson", data: state.states ?? empty });
   map.addLayer({ id: "states", type: "line", source: "states", paint: { "line-color": "#7b8794", "line-width": 0.8 } });
   map.addSource("country", { type: "geojson", data: state.country ?? empty });
-  map.addLayer({ id: "country", type: "line", source: "country", paint: { "line-color": "#475569", "line-width": 1.8 } });
   map.addLayer({
-    id: "state-selected", type: "line", source: "states", filter: ["==", ["get", "state"], ""],
+    id: "country",
+    type: "line",
+    source: "country",
+    paint: { "line-color": "#475569", "line-width": 1.8 },
+  });
+  map.addLayer({
+    id: "state-selected",
+    type: "line",
+    source: "states",
+    filter: ["==", ["get", "state"], ""],
     paint: { "line-color": ACCENT, "line-width": 2 },
   });
 
@@ -441,15 +573,26 @@ function addLayers() {
   map.addSource("selected", { type: "geojson", data: empty });
 
   map.addLayer({
-    id: "cams", type: "symbol", source: "cams",
+    id: "cams",
+    type: "symbol",
+    source: "cams",
     layout: { "icon-image": ["concat", "square-", ["get", "category"]], "icon-allow-overlap": true },
   });
   if (map.getStyle().glyphs) {
     const side = {
-      left: [1.1, 0], right: [-1.1, 0], bottom: [0, -1.1], top: [0, 1.1],
-      "bottom-left": [0.8, -0.8], "bottom-right": [-0.8, -0.8], "top-left": [0.8, 0.8], "top-right": [-0.8, 0.8],
+      left: [1.1, 0],
+      right: [-1.1, 0],
+      bottom: [0, -1.1],
+      top: [0, 1.1],
+      "bottom-left": [0.8, -0.8],
+      "bottom-right": [-0.8, -0.8],
+      "top-left": [0.8, 0.8],
+      "top-right": [-0.8, 0.8],
     };
-    const [toRight, toLeft] = [["bottom-left", "top-left"], ["bottom-right", "top-right"]]; // diagonal places for a name
+    const [toRight, toLeft] = [
+      ["bottom-left", "top-left"],
+      ["bottom-right", "top-right"],
+    ]; // diagonal places for a name
     const anchors = (...names) => ["literal", names.flatMap((name) => [name, side[name]])];
     const lon = ["get", "lon"];
     // Fixed positions where names would otherwise crowd in the national view, by zoom:
@@ -457,35 +600,78 @@ function addLayers() {
     const beside = ["left", [1.1, 0], "bottom", [0.8, -1.1]];
     const fixed = {
       "cams-kano": [null, ["bottom", [0, -1.1]], ["bottom", [0, -1.1]]],
-      "cams-dutse": [["left", [1.1, 0]], ["top", [0, 1.1]], ["top", [0, 1.1]]],
+      "cams-dutse": [
+        ["left", [1.1, 0]],
+        ["top", [0, 1.1]],
+        ["top", [0, 1.1]],
+      ],
       // To the right, or above when Lokoja is in the way: never low, where it would read as Akure's.
       "cams-ado-ekiti": [null, beside, beside],
-      "cams-lagos": [["top-right", [0.8, 1.1]], ["top-right", [0.8, 1.1]], ["top-right", [0.8, 1.1]]],
+      "cams-lagos": [
+        ["top-right", [0.8, 1.1]],
+        ["top-right", [0.8, 1.1]],
+        ["top-right", [0.8, 1.1]],
+      ],
       "cams-benin-city": [null, ["bottom-left", [0.4, -1.35]], ["right", [-1.1, 0]]],
-      "cams-warri": [["right", [-1.2, 0]], ["right", [-1.9, 0]], ["right", [-1.9, 0]]],
-      "cams-yenagoa": [["top-right", [-2.3, 1.2]], ["right", [-1.1, 0.4]], ["right", [-1.1, 0.4]]],
-      "cams-port-harcourt": [["top", [0.3, 1.1]], ["top", [0.3, 1.1]], ["top", [0.3, 1.1]]],
+      "cams-warri": [
+        ["right", [-1.2, 0]],
+        ["right", [-1.9, 0]],
+        ["right", [-1.9, 0]],
+      ],
+      "cams-yenagoa": [
+        ["top-right", [-2.3, 1.2]],
+        ["right", [-1.1, 0.4]],
+        ["right", [-1.1, 0.4]],
+      ],
+      "cams-port-harcourt": [
+        ["top", [0.3, 1.1]],
+        ["top", [0.3, 1.1]],
+        ["top", [0.3, 1.1]],
+      ],
     };
     const isFixed = ["in", ["get", "id"], ["literal", Object.keys(fixed)]];
     // Names of the westernmost and easternmost cities point inwards on phones, so the map's edge does not cut them off.
-    const inwards = ["case",
-      ["<", lon, 4.5], anchors("left", "bottom", "top", ...toRight),
-      [">", lon, 12], anchors("right", "bottom", "top", ...toLeft),
-      anchors("left", "right", "bottom", "top", ...toRight, ...toLeft)];
-    const usual = ["case",
-      [">", lon, 12], anchors("right", "bottom", "top", ...toLeft, ...toRight),
-      anchors("left", "right", "bottom", "top", ...toRight, ...toLeft)];
-    const position = (band) => ["match", ["get", "id"], ...Object.entries(fixed).flatMap(([id, bands]) => [id, bands[band] ? ["literal", bands[band]] : usual]), usual];
+    const inwards = [
+      "case",
+      ["<", lon, 4.5],
+      anchors("left", "bottom", "top", ...toRight),
+      [">", lon, 12],
+      anchors("right", "bottom", "top", ...toLeft),
+      anchors("left", "right", "bottom", "top", ...toRight, ...toLeft),
+    ];
+    const usual = [
+      "case",
+      [">", lon, 12],
+      anchors("right", "bottom", "top", ...toLeft, ...toRight),
+      anchors("left", "right", "bottom", "top", ...toRight, ...toLeft),
+    ];
+    const position = (band) => [
+      "match",
+      ["get", "id"],
+      ...Object.entries(fixed).flatMap(([id, bands]) => [id, bands[band] ? ["literal", bands[band]] : usual]),
+      usual,
+    ];
     // These sit below the markers so names give way to them; the fixed names are placed before the rest.
     // Names that do not fit stay hidden until zoomed in.
-    const addNames = (id, filter, anchor, zooms = {}) => map.addLayer({
-      id, filter, ...zooms, type: "symbol", source: "cams",
-      layout: {
-        "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12,
-        "text-variable-anchor-offset": anchor, "text-justify": "auto",
-      },
-      paint: { "text-color": INK, "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
-    }, "cams");
+    const addNames = (id, filter, anchor, zooms = {}) =>
+      map.addLayer(
+        {
+          id,
+          filter,
+          ...zooms,
+          type: "symbol",
+          source: "cams",
+          layout: {
+            "text-field": ["get", "name"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 12,
+            "text-variable-anchor-offset": anchor,
+            "text-justify": "auto",
+          },
+          paint: { "text-color": INK, "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+        },
+        "cams",
+      );
     addNames("names-inwards", ["!", isFixed], inwards, { maxzoom: 4.3 });
     addNames("names", ["!", isFixed], usual, { minzoom: 4.3 });
     // One layer per zoom range, because the map evaluates this setting only at whole zoom levels.
@@ -494,8 +680,14 @@ function addLayers() {
     addNames("names-large", isFixed, ["step", ["zoom"], position(2), 6, usual], { minzoom: 4.6 });
   }
   map.addLayer({
-    id: "selected", type: "symbol", source: "selected",
-    layout: { "icon-image": ["concat", "selected-", ["get", "category"]], "icon-allow-overlap": true, "icon-ignore-placement": true },
+    id: "selected",
+    type: "symbol",
+    source: "selected",
+    layout: {
+      "icon-image": ["concat", "selected-", ["get", "category"]],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+    },
   });
 
   // Markers can overlap, so take the one whose centre is nearest the pointer.
@@ -506,7 +698,10 @@ function addLayers() {
   const reach = matchMedia("(pointer: coarse)").matches ? 14 : 4; // px around a tap or click
   map.on("click", (event) => {
     const { x, y } = event.point;
-    const box = [[x - reach, y - reach], [x + reach, y + reach]];
+    const box = [
+      [x - reach, y - reach],
+      [x + reach, y + reach],
+    ];
     const hits = map.queryRenderedFeatures(box, { layers: ["cams"] });
     if (!hits.length) return;
     const id = nearestId(hits, event.point);
@@ -548,17 +743,19 @@ function placeMarkers() {
   });
   for (let pass = 0, clear = false; !clear && pass < 60; pass += 1) {
     clear = true;
-    points.forEach((a, i) => points.slice(i + 1).forEach((b) => {
-      const [dx, dy] = [b.x - a.x, b.y - a.y];
-      const axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y"; // the shorter way apart
-      const gap = size - Math.max(Math.abs(dx), Math.abs(dy));
-      if (gap <= 0.1) return;
-      const push = ((axis === "x" ? dx : dy) < 0 ? -gap : gap) / 2;
-      a[axis] -= push;
-      b[axis] += push;
-      a.moved = b.moved = true;
-      clear = false;
-    }));
+    points.forEach((a, i) =>
+      points.slice(i + 1).forEach((b) => {
+        const [dx, dy] = [b.x - a.x, b.y - a.y];
+        const axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y"; // the shorter way apart
+        const gap = size - Math.max(Math.abs(dx), Math.abs(dy));
+        if (gap <= 0.1) return;
+        const push = ((axis === "x" ? dx : dy) < 0 ? -gap : gap) / 2;
+        a[axis] -= push;
+        b[axis] += push;
+        a.moved = b.moved = true;
+        clear = false;
+      }),
+    );
   }
   state.placed = new Map(points.map((p) => [p.id, p.moved ? map.unproject([p.x, p.y]).toArray() : p.at]));
 }
@@ -605,16 +802,33 @@ function tidyBasemapLabels() {
   const names = cities().flatMap((p) => [p.name, p.name.replace("-", " ")]);
   const stateNames = state.states.features.flatMap(({ properties: s }) => [s.state, `${s.state} State`]);
   // Cameroon has an Adamawa too. A small box is enough; testing against the full boundaries delays the markers.
-  const cameroon = { type: "Polygon", coordinates: [[[11.8, 5.5], [15.5, 5.5], [15.5, 8.3], [11.8, 8.3], [11.8, 5.5]]] };
+  const cameroon = {
+    type: "Polygon",
+    coordinates: [
+      [
+        [11.8, 5.5],
+        [15.5, 5.5],
+        [15.5, 8.3],
+        [11.8, 8.3],
+        [11.8, 5.5],
+      ],
+    ],
+  };
   const label = ["coalesce", ["get", "name_en"], ["get", "name"], ""];
   for (const id of ["label_city", "label_city_capital", "label_town"]) {
     if (map.getLayer(id)) map.setFilter(id, ["all", map.getFilter(id), ["!", ["in", label, ["literal", names]]]]);
   }
   if (map.getLayer("label_state")) {
-    map.setFilter("label_state", ["all", map.getFilter("label_state"), ["in", label, ["literal", stateNames]], ["!", ["within", cameroon]]]);
+    map.setFilter("label_state", [
+      "all",
+      map.getFilter("label_state"),
+      ["in", label, ["literal", stateNames]],
+      ["!", ["within", cameroon]],
+    ]);
   }
   // In the national view, foreign cities, sea names and distant countries are cut off at the map edge or legend.
-  for (const id of ["label_city", "label_city_capital", "water_name_point_label", "water_name_line_label"]) if (map.getLayer(id)) map.setLayerZoomRange(id, 7, 24);
+  for (const id of ["label_city", "label_city_capital", "water_name_point_label", "water_name_line_label"])
+    if (map.getLayer(id)) map.setLayerZoomRange(id, 7, 24);
   const shown = ["Nigeria", "Benin", "Niger", "Chad", "Cameroon"];
   for (const id of ["label_country_1", "label_country_2", "label_country_3"]) {
     if (!map.getLayer(id)) continue;
@@ -645,7 +859,15 @@ function zoomToOutline() {
 function markSelected() {
   if (!mapReady) return;
   const feature = state.sites.get(state.selected);
-  const features = feature ? [{ type: "Feature", geometry: { type: "Point", coordinates: placeOf(state.selected) }, properties: { ...feature.properties, category: aqiOf(feature.properties).name } }] : [];
+  const features = feature
+    ? [
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: placeOf(state.selected) },
+          properties: { ...feature.properties, category: aqiOf(feature.properties).name },
+        },
+      ]
+    : [];
   map.getSource("selected").setData({ type: "FeatureCollection", features });
 }
 
@@ -697,7 +919,13 @@ function renderAqi(p) {
 }
 
 function infoButton({ key, label }) {
-  const button = element("button", { type: "button", className: "info", textContent: "i", ariaLabel: `About ${label}`, ariaExpanded: String(state.info === key) });
+  const button = element("button", {
+    type: "button",
+    className: "info",
+    textContent: "i",
+    ariaLabel: `About ${label}`,
+    ariaExpanded: String(state.info === key),
+  });
   button.dataset.key = key;
   return button;
 }
@@ -705,21 +933,39 @@ function infoButton({ key, label }) {
 /** The 24-hour average as [text, note]. The note gives the hours used when some are missing, because gaps can bias it. */
 function meanParts(p, key) {
   const hours = p[`${key}_24h_hours`];
-  return [format(p[`${key}_24h_mean`]), hours < 24 ? [element("small", { textContent: ` (${hours} of 24 hours)` })] : []];
+  return [
+    format(p[`${key}_24h_mean`]),
+    hours < 24 ? [element("small", { textContent: ` (${hours} of 24 hours)` })] : [],
+  ];
 }
 
 /** PM2.5 or PM10. The square belongs to the 24-hour average, which sets the category; the name appears only if it differs from the AQI's. */
 function primaryReading(p, { key, label, info }) {
   const [mean, note] = meanParts(p, key);
   const category = pollutantAqi(p, key);
-  const swatch = element("span", { className: "swatch", role: "img", ariaLabel: `${category.name}, 24-hour avg`, title: `${category.name}, based on the 24-hour avg` });
+  const swatch = element("span", {
+    className: "swatch",
+    role: "img",
+    ariaLabel: `${category.name}, 24-hour avg`,
+    title: `${category.name}, based on the 24-hour avg`,
+  });
   swatch.style.background = category.color;
   const rated = category !== NO_AQI;
   const unit = isNumber(p[key]) ? [element("small", { textContent: " µg/m³" })] : [];
-  return element("div", {},
+  return element(
+    "div",
+    {},
     element("h3", { title: info, textContent: label }),
     element("p", { className: isNumber(p[key]) ? "value" : "value na" }, format(p[key]), ...unit),
-    element("p", { className: "mean" }, ...(rated ? [swatch] : []), "24-hour avg ", element("strong", { textContent: mean }), ...note, rated && category !== aqiOf(p) ? ` · ${category.name}` : "")
+    element(
+      "p",
+      { className: "mean" },
+      ...(rated ? [swatch] : []),
+      "24-hour avg ",
+      element("strong", { textContent: mean }),
+      ...note,
+      rated && category !== aqiOf(p) ? ` · ${category.name}` : "",
+    ),
   );
 }
 
@@ -727,23 +973,30 @@ function primaryReading(p, { key, label, info }) {
 function pollutantRows(p, pollutant) {
   const { key, label, info } = pollutant;
   const [mean, note] = meanParts(p, key);
-  const row = element("tr", {},
+  const row = element(
+    "tr",
+    {},
     element("th", { scope: "row" }, label, " ", infoButton(pollutant)),
     element("td", { textContent: format(p[key]) }),
-    element("td", {}, mean, ...note)
+    element("td", {}, mean, ...note),
   );
-  return state.info === key ? [row, element("tr", { className: "about" }, element("td", { colSpan: 3, textContent: info }))] : [row];
+  return state.info === key
+    ? [row, element("tr", { className: "about" }, element("td", { colSpan: 3, textContent: info }))]
+    : [row];
 }
 
 function renderPollutants(p) {
   // The date is already at the top of the page, so it is repeated only when this city's reading is from another day.
   const date = dayOf(p.reading_at) === dayOf(dataHour()) ? "" : `${dayOf(p.reading_at)}, `;
   const distance = state.distance ? ` · ${distanceKm()} from you` : "";
-  $("c-time").textContent = `${age(p.reading_at) <= LATE_AFTER ? "Current" : "Last"} readings: ${date}${formatHour(p.reading_at)} WAT${distance}`;
+  $("c-time").textContent =
+    `${age(p.reading_at) <= LATE_AFTER ? "Current" : "Last"} readings: ${date}${formatHour(p.reading_at)} WAT${distance}`;
   const primary = POLLUTANTS.filter(({ key }) => PRIMARY.includes(key));
   const shown = isFresh(p) ? p : { id: p.id }; // old readings are given as "Not available"
   $("c-primary").replaceChildren(...primary.map((x) => primaryReading(shown, x)));
-  $("c-more").replaceChildren(...POLLUTANTS.filter((x) => !primary.includes(x)).flatMap((x) => pollutantRows(shown, x)));
+  $("c-more").replaceChildren(
+    ...POLLUTANTS.filter((x) => !primary.includes(x)).flatMap((x) => pollutantRows(shown, x)),
+  );
 }
 
 /** How far the user is from the selected location, with the device's error margin when it matters. */
@@ -775,7 +1028,11 @@ function renderPanel() {
   $("c-main").hidden = !main || main === "pm2_5";
 
   const notices = [];
-  const missing = main ? Object.entries(p.aqi_indices ?? {}).filter(([, index]) => index === null).map(([key]) => key) : [];
+  const missing = main
+    ? Object.entries(p.aqi_indices ?? {})
+        .filter(([, index]) => index === null)
+        .map(([key]) => key)
+    : [];
   if (missing.length) notices.push(`The AQI leaves out ${missing.map(labelOf).join(", ")}: too few hourly values.`);
   if (!isFresh(p)) notices.push("The last readings are more than 24 hours old, so they are not shown.");
   if (p.carried_forward) notices.push("The last update failed for this location. These are its previous values.");
@@ -816,11 +1073,21 @@ const guidelineLabel = {
     const height = 16;
     const y = scales.y.getPixelForValue(guideline.data[0]);
     const lines = data.datasets.flatMap((d, i) => (d.isGuideline ? [] : [chart.getDatasetMeta(i).data]));
-    const isClear = ([left, top]) => top + height <= chartArea.bottom && !lines.some((points) => points.some((a, i) => {
-      const b = points[i + 1] ?? a;
-      return !a.skip && !b.skip && b.x > left - 4 && a.x < left + width + 4
-        && Math.max(a.y, b.y) > top - 2 && Math.min(a.y, b.y) < top + height + 2;
-    }));
+    const isClear = ([left, top]) =>
+      top + height <= chartArea.bottom &&
+      !lines.some((points) =>
+        points.some((a, i) => {
+          const b = points[i + 1] ?? a;
+          return (
+            !a.skip &&
+            !b.skip &&
+            b.x > left - 4 &&
+            a.x < left + width + 4 &&
+            Math.max(a.y, b.y) > top - 2 &&
+            Math.min(a.y, b.y) < top + height + 2
+          );
+        }),
+      );
     const across = Array.from({ length: 11 }, (_, i) => chartArea.left + 1 + (i / 10) * (chartArea.width - width - 2));
     const places = [y - height - 2, y + 2].flatMap((top) => across.map((left) => [left, top]));
     const [left, top] = places.find(isClear) ?? places[0];
@@ -872,7 +1139,12 @@ function initChart() {
               const time = this.getLabelForValue(value);
               const hour = Number(formatWat(time, { hour: "2-digit" })) % 24;
               const day = () => formatWat(time, { day: "numeric", month: "short" });
-              if (state.hours === 24) return hour === 0 ? ["00:00", day()] : hour % (this.width > 700 ? 3 : 6) === 0 ? formatHour(time) : null;
+              if (state.hours === 24)
+                return hour === 0
+                  ? ["00:00", day()]
+                  : hour % (this.width > 700 ? 3 : 6) === 0
+                    ? formatHour(time)
+                    : null;
               return hour === 0 ? day().split(" ") : null; // two short lines fit a narrow panel
             },
           },
@@ -894,7 +1166,8 @@ function initChart() {
           callbacks: {
             title: ([item]) => (item ? `${formatDateTime(item.chart.data.labels[item.dataIndex])} WAT` : ""),
             label: (item) => ` ${item.dataset.label}: ${format(item.raw)} µg/m³`,
-            footer: ([item]) => (item && !isNumber(item.chart.data.datasets[0].data[item.dataIndex]) ? "No estimate for this hour" : ""),
+            footer: ([item]) =>
+              item && !isNumber(item.chart.data.datasets[0].data[item.dataIndex]) ? "No estimate for this hour" : "",
           },
         },
       },
@@ -923,9 +1196,15 @@ function renderChart() {
   const times = values.map((_, i) => end - (values.length - 1 - i) * HOUR);
   const means = series.map((_, i) => dailyMean(series, i)).slice(-state.hours);
   const line = (name, data, color, extra) => ({
-    label: name, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointHoverRadius: 4,
+    label: name,
+    data,
+    borderColor: color,
+    backgroundColor: color,
+    borderWidth: 2,
+    pointHoverRadius: 4,
     // Show a dot only where a reading has no neighbours and would otherwise be invisible.
-    pointRadius: ({ dataIndex: i, dataset }) => (isNumber(dataset.data[i]) && !isNumber(dataset.data[i - 1]) && !isNumber(dataset.data[i + 1]) ? 2.5 : 0),
+    pointRadius: ({ dataIndex: i, dataset }) =>
+      isNumber(dataset.data[i]) && !isNumber(dataset.data[i - 1]) && !isNumber(dataset.data[i + 1]) ? 2.5 : 0,
     ...extra,
   });
   // The WHO guideline is for a 24-hour mean, so it is drawn with the 24-hour mean and labelled as such.
@@ -935,7 +1214,12 @@ function renderChart() {
     datasets: [
       line("Hourly", values, ACCENT, { isCurrent: isFresh(p) }),
       line("24-hour avg", means, INK, { borderWidth: 1.5 }),
-      line(`WHO 24-hour guideline (${guideline})`, times.map(() => guideline), MUTED, { borderDash: [4, 4], borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, isGuideline: true }),
+      line(
+        `WHO 24-hour guideline (${guideline})`,
+        times.map(() => guideline),
+        MUTED,
+        { borderDash: [4, 4], borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, isGuideline: true },
+      ),
     ],
   };
   chart.update();
@@ -954,7 +1238,8 @@ function haversineKm([lon1, lat1], [lon2, lat2]) {
 
 const isPosition = ([lon, lat]) => isNumber(lon) && isNumber(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90;
 
-const isSelectable = ({ geometry, properties: p }) => Boolean(p?.id && p.name) && isPosition(geometry?.coordinates ?? []);
+const isSelectable = ({ geometry, properties: p }) =>
+  Boolean(p?.id && p.name) && isPosition(geometry?.coordinates ?? []);
 
 /** The feature closest to a [lon, lat] point, as { id, km }. Ties are settled by id. */
 function nearest(point, features) {
@@ -1000,12 +1285,20 @@ async function locate({ automatic = false } = {}) {
   let coords;
   try {
     const wait = new Promise((resolve, reject) =>
-      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 })
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 5 * 60 * 1000,
+      }),
     );
     [{ coords }] = await Promise.all([wait, firstLoad]);
   } catch (error) {
     if (request !== locateRequest) return;
-    return fail(error.code === 1 ? "Location access is blocked. Allow it in your browser's site settings, or search for a city instead." : "Your location could not be found.");
+    return fail(
+      error.code === 1
+        ? "Location access is blocked. Allow it in your browser's site settings, or search for a city instead."
+        : "Your location could not be found.",
+    );
   }
   if (request !== locateRequest) return; // the user has chosen something else since
 
@@ -1084,7 +1377,8 @@ async function loadData() {
   renderSummary();
   renderLegend();
   updateMapData();
-  if (state.sites.has(state.selected)) select(state.selected); // refresh the panel with the new values
+  if (state.sites.has(state.selected))
+    select(state.selected); // refresh the panel with the new values
   else selectDefault();
 }
 
@@ -1118,14 +1412,17 @@ function initControls() {
     $(id).addEventListener("click", (event) => {
       const picked = event.target.closest("button");
       if (!picked) return;
-      $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === picked)));
+      $(id)
+        .querySelectorAll("button")
+        .forEach((b) => b.setAttribute("aria-pressed", String(b === picked)));
       onPick(picked.dataset);
       renderChart();
     });
   toggle("pollutant", ({ key }) => (state.pollutant = key));
   toggle("range", ({ hours }) => (state.hours = Number(hours)));
   // While the readings scroll on their own, Tab reaches them so the arrow keys can scroll them.
-  const setReadingsFocus = () => (FITTED.matches ? $("readings").setAttribute("tabindex", "0") : $("readings").removeAttribute("tabindex"));
+  const setReadingsFocus = () =>
+    FITTED.matches ? $("readings").setAttribute("tabindex", "0") : $("readings").removeAttribute("tabindex");
   FITTED.addEventListener("change", setReadingsFocus);
   setReadingsFocus();
   $("more").addEventListener("toggle", () => $("more").open && $("more").scrollIntoView({ block: "nearest" }));

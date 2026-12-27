@@ -503,17 +503,33 @@ def build_cams(now, history, states, previous):
                     raise ValueError("empty response")
             except (KeyError, TypeError, ValueError) as error:
                 if payload is not None:
-                    log.warning("CAMS %s: unusable response (%s)", name, error if type(error) is ValueError else type(error).__name__)
+                    log.warning(
+                        "CAMS %s: unusable response (%s)", name, error if type(error) is ValueError else type(error).__name__
+                    )
                 if site_id in earlier:
                     features += carry_forward([earlier[site_id]], history, now)
                 continue
             history.store(site_id, series)
             features.append(
                 make_feature(
-                    site_id, "cams", lon, lat, reading_at, reading_at, now, history, values, series,
-                    name=name, city=name, state=state, zone=states.zones[state],
-                    source="Open-Meteo", provider="Copernicus CAMS global model",
-                    site_type="Model grid cell", license="CC BY 4.0",
+                    site_id,
+                    "cams",
+                    lon,
+                    lat,
+                    reading_at,
+                    reading_at,
+                    now,
+                    history,
+                    values,
+                    series,
+                    name=name,
+                    city=name,
+                    state=state,
+                    zone=states.zones[state],
+                    source="Open-Meteo",
+                    provider="Copernicus CAMS global model",
+                    site_type="Model grid cell",
+                    license="CC BY 4.0",
                 )
             )
             fetched += 1
@@ -618,16 +634,25 @@ def read_openaq_station(api, location, now, history, states):
     licenses = location.get("licenses") or []
     state = states.by_point(lon, lat)
     return make_feature(
-        site_id, "ground", lon, lat, last_seen, reading_at, now, history,
-        {p: r[1] for p, r in readings.items()}, series,
+        site_id,
+        "ground",
+        lon,
+        lat,
+        last_seen,
+        reading_at,
+        now,
+        history,
+        {p: r[1] for p, r in readings.items()},
+        series,
         name=location.get("name") or f"OpenAQ location {location['id']}",
-        city=location.get("locality"), state=state, zone=states.zones.get(state),
-        source="OpenAQ", provider=(location.get("provider") or {}).get("name"),
+        city=location.get("locality"),
+        state=state,
+        zone=states.zones.get(state),
+        source="OpenAQ",
+        provider=(location.get("provider") or {}).get("name"),
         site_type="Reference monitor" if location.get("isMonitor") else "Low-cost sensor",
         license=", ".join(sorted({entry["name"] for entry in licenses if entry.get("name")})) or None,
-        attribution=", ".join(
-            sorted({(e.get("attribution") or {}).get("name") for e in licenses} - {None, ""})
-        ) or None,
+        attribution=", ".join(sorted({(e.get("attribution") or {}).get("name") for e in licenses} - {None, ""})) or None,
         location_is_approximate=False,
     )
 
@@ -670,9 +695,7 @@ def airqo_readings(grid_id, token):
     """Latest calibrated hourly reading per site: {site_id: (time, values)}."""
     latest, skip, limit = {}, 0, 80
     while True:
-        payload = request_json(
-            f"{AIRQO_URL}/measurements/grids/{grid_id}", {"token": token, "limit": limit, "skip": skip}
-        )
+        payload = request_json(f"{AIRQO_URL}/measurements/grids/{grid_id}", {"token": token, "limit": limit, "skip": skip})
         for row in payload.get("measurements") or []:
             moment, site = parse_time(row.get("time")), row.get("site_id")
             values = {
@@ -717,11 +740,26 @@ def build_airqo(now, history, states, token):
         state = states.by_name(site.get("region")) or states.by_point(lon, lat)
         features.append(
             make_feature(
-                site_id, "ground", lon, lat, max(seen, default=None), reading_at, now, history, values, series,
+                site_id,
+                "ground",
+                lon,
+                lat,
+                max(seen, default=None),
+                reading_at,
+                now,
+                history,
+                values,
+                series,
                 name=site.get("name") or site.get("search_name") or site_id,
-                city=site.get("city"), state=state, zone=states.zones.get(state),
-                source="AirQo", provider="AirQo site registry", site_type="Ground monitor",
-                license=None, attribution="AirQo", location_is_approximate=True,
+                city=site.get("city"),
+                state=state,
+                zone=states.zones.get(state),
+                source="AirQo",
+                provider="AirQo site registry",
+                site_type="Ground monitor",
+                license=None,
+                attribution="AirQo",
+                location_is_approximate=True,
             )
         )
     log.info("AirQo: %d sites, %d with readings", len(features), len(readings))
@@ -749,9 +787,9 @@ def drop_duplicates(features, history):
         p, point = feature["properties"], feature["geometry"]["coordinates"]
         twin = next(
             (
-                k for k in kept
-                if k["properties"]["source"] != p["source"]
-                and distance_km(point, k["geometry"]["coordinates"]) <= SAME_SITE_KM
+                k
+                for k in kept
+                if k["properties"]["source"] != p["source"] and distance_km(point, k["geometry"]["coordinates"]) <= SAME_SITE_KM
             ),
             None,
         )
@@ -872,8 +910,14 @@ def main():
     write_if_changed(STATIONS_PATH, collection("nigeria_stations_latest", {"updated_at": iso(now), "sources": sources}, stations))
     write_if_changed(
         HISTORY_PATH,
-        {"updated_at": iso(now), "start": iso(history.start), "interval_hours": 1, "hours": HISTORY_HOURS,
-         "units": "µg/m³", "sites": history.sites},
+        {
+            "updated_at": iso(now),
+            "start": iso(history.start),
+            "interval_hours": 1,
+            "hours": HISTORY_HOURS,
+            "units": "µg/m³",
+            "sites": history.sites,
+        },
     )
     stale = sum(f["properties"]["stale"] for f in stations)
     log.info("Done: %d CAMS nodes, %d ground sensors (%d stale)", len(cams), len(stations), stale)
