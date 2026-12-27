@@ -1,0 +1,57 @@
+name: Update air quality data
+
+on:
+  schedule:
+    - cron: "7 */2 * * *" # every 2 hours, UTC; GitHub often delays runs set for the full hour
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit refreshed data
+  pages: write # request a Pages build
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Build data
+        env:
+          # Both are optional repository secrets. An unset secret arrives empty.
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+          AIRQO_API_TOKEN: ${{ secrets.AIRQO_API_TOKEN }}
+        run: python scripts/build_data.py
+
+      - name: Commit if data changed
+        id: commit
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: refresh $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git pull --rebase
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN do not trigger a Pages build, so without
+      # this step the live site would keep serving old data.
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/${{ github.repository }}/pages/builds" \
+            || echo "::warning::Pages build not requested. Is Pages set to deploy from a branch?"

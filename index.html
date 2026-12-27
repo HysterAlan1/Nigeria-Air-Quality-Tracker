@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nigeria Air Quality Tracker</title>
+  <meta name="description" content="Air quality estimates across Nigeria.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='2' width='12' height='12' fill='%230f766e'/></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+        integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Nigeria Air Quality Tracker</h1>
+    <p class="updated"><span id="updated" role="status">Loading data…</span> <a href="data/nigeria_cams_latest.geojson" download>Download GeoJSON</a></p>
+    <p class="notice" id="notice" role="status" hidden></p>
+  </header>
+
+  <main>
+    <dl class="strip" aria-label="National summary">
+      <div><dt>National median PM2.5, 24-hour avg</dt><dd id="m-median">–</dd></div>
+      <div><dt>Cities at Unhealthy or worse, 24-hour AQI</dt><dd id="m-count">–</dd></div>
+      <div><dt>Highest PM2.5, 24-hour avg</dt><dd><button type="button" id="m-highest" disabled>–</button></dd></div>
+    </dl>
+
+    <div class="split">
+      <section class="map-column" aria-label="Map">
+        <div class="find">
+          <div class="search">
+            <label class="hidden-text" for="search">Search city or state</label>
+            <input type="search" id="search" autocomplete="off" placeholder="Search city or state">
+            <button type="button" id="clear" aria-label="Clear search" hidden>×</button>
+            <ul id="results" hidden></ul>
+          </div>
+          <button type="button" id="locate">Use my location</button>
+        </div>
+        <p class="muted" id="locate-message" role="status"></p>
+        <div class="map-frame">
+          <div id="map"></div>
+          <ul class="legend" id="legend" aria-label="Air Quality Index colours"></ul>
+          <p class="map-fallback" id="map-fallback" hidden>The map could not start in this browser. You can still use the search.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="panel" aria-label="Selected location">
+        <div class="city" aria-live="polite">
+          <div>
+            <h2 id="c-name">Select a location</h2>
+            <p class="muted" id="c-place"></p>
+          </div>
+          <p class="aqi" id="c-aqi"></p>
+        </div>
+        <div class="readings" id="readings" role="group" aria-label="Readings">
+          <div class="panel-main">
+            <div class="advice" aria-live="polite">
+              <p id="c-health" hidden></p>
+              <p class="muted" id="c-main" hidden></p>
+            </div>
+            <p class="alert" id="c-notice" hidden></p>
+
+            <p class="muted" id="c-time"></p>
+            <div class="primary" id="c-primary"></div>
+
+            <div class="chart-controls">
+              <div class="toggle" id="pollutant" role="group" aria-label="Chart pollutant">
+                <button type="button" data-key="pm2_5" aria-pressed="true">PM2.5</button>
+                <button type="button" data-key="pm10" aria-pressed="false">PM10</button>
+              </div>
+              <div class="toggle" id="range" role="group" aria-label="Time range">
+                <button type="button" data-hours="24" aria-pressed="true">Past 24 hours</button>
+                <button type="button" data-hours="168" aria-pressed="false">Past 7 days</button>
+              </div>
+            </div>
+            <p class="chart-key" id="chart-key"><span>Hourly</span> <span class="mean">24-hour avg</span></p>
+            <div class="chart-box" id="chart-box"><canvas id="chart" role="img" aria-label="Hourly estimates and 24-hour avg, with the WHO 24-hour guideline"></canvas></div>
+            <p class="muted" id="chart-message" hidden></p>
+          </div>
+
+          <details id="more">
+            <summary>Other pollutants</summary>
+            <table>
+              <thead><tr><th scope="col">Pollutant (µg/m³)</th><th scope="col">Latest</th><th scope="col">24-hour avg</th></tr></thead>
+              <tbody id="c-more"></tbody>
+            </table>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>Data:  <a href="https://atmosphere.copernicus.eu/">Copernicus CAMS</a> model data via <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> (CC BY 4.0). AQI: US EPA, from PM2.5, PM10, O₃, NO₂, SO₂ and CO</p>
+    <p>Map: boundaries by OSGOF, UNCS and OCHA, <a href="https://data.humdata.org/dataset/cod-ab-nga">COD-AB</a> (CC BY-IGO)</p>
+  </footer>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+          integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"
+          integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
