@@ -7,10 +7,11 @@ const URLS = {
   country: "data/nigeria_outline.geojson",
 };
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
+// Used only if the national outline does not load.
 const FALLBACK_BOUNDS = [
   [2.6, 4.2],
   [14.7, 13.95],
-]; // used only if the national outline does not load
+];
 const NATIONAL_MAX_ZOOM = 7;
 const HOUR = 60 * 60 * 1000;
 const STALE_AFTER = 24 * HOUR;
@@ -45,43 +46,43 @@ const POLLUTANTS = [
 ];
 const PRIMARY = ["pm2_5", "pm10"];
 
-// US EPA AQI: the highest index of PM2.5, PM10, ozone, NO₂, SO₂ and CO, worked out in build_data.py. Names match its
-// aqi_category. pm2_5 is the top of each category for a 24-hour average (EPA-403/B-26-003, Table 6). Good and Moderate use the US EPA colours. The other four are
-// adjusted from them so that they are easier to tell apart.
-const AQI = [
-  { name: "Good", max: 50, pm2_5: 9.0, color: "#00E400", health: "Air pollution poses little or no risk." },
+// US EPA AQI categories. The index and category of each city are worked out in build_data.py, whose names these match.
+// The page needs the PM2.5 limits only to categorise the national median; keep them in step with AQI_BREAKPOINTS there.
+// Good and Moderate use the EPA's colours. The other four are adjusted to be easier to tell apart.
+const AQI_CATEGORIES = [
+  { name: "Good", maxIndex: 50, maxPm25: 9.0, color: "#00E400", health: "Air pollution poses little or no risk." },
   {
     name: "Moderate",
-    max: 100,
-    pm2_5: 35.4,
+    maxIndex: 100,
+    maxPm25: 35.4,
     color: "#FFFF00",
     health: "Acceptable for most people. A few who are unusually sensitive may feel effects.",
   },
   {
     name: "Unhealthy for Sensitive Groups",
-    max: 150,
-    pm2_5: 55.4,
+    maxIndex: 150,
+    maxPm25: 55.4,
     color: "#F4731C",
     health: "Children, older adults and people with heart or lung disease may feel effects.",
   },
   {
     name: "Unhealthy",
-    max: 200,
-    pm2_5: 125.4,
+    maxIndex: 200,
+    maxPm25: 125.4,
     color: "#E11D48",
     health: "Anyone may feel effects, especially children, older adults and people with heart or lung disease.",
   },
   {
     name: "Very Unhealthy",
-    max: 300,
-    pm2_5: 225.4,
+    maxIndex: 300,
+    maxPm25: 225.4,
     color: "#7C3AED",
     health: "The risk of health effects is higher for everyone.",
   },
   {
     name: "Hazardous",
-    max: Infinity,
-    pm2_5: Infinity,
+    maxIndex: Infinity,
+    maxPm25: Infinity,
     color: "#4C0519",
     health: "Everyone is likely to be affected, including healthy people.",
   },
@@ -149,15 +150,15 @@ const age = (iso) => (iso ? Date.now() - Date.parse(iso) : Infinity);
 // Staleness is judged when the page is viewed, so an old file cannot look current.
 const isFresh = (p) => age(p.reading_at) <= STALE_AFTER;
 
-function aqiOf(p) {
+function categoryOf(p) {
   if (!isFresh(p)) return NO_AQI;
-  return AQI.find((c) => c.name === p.aqi_category) ?? NO_AQI;
+  return AQI_CATEGORIES.find((c) => c.name === p.aqi_category) ?? NO_AQI;
 }
 
 /** Category of one pollutant's own index. Only pollutants with an EPA index have one. */
-function pollutantAqi(p, key) {
+function pollutantCategory(p, key) {
   const index = p.aqi_indices?.[key];
-  return isFresh(p) && isNumber(index) ? AQI.find((c) => index <= c.max) : NO_AQI;
+  return isFresh(p) && isNumber(index) ? AQI_CATEGORIES.find((c) => index <= c.maxIndex) : NO_AQI;
 }
 
 function median(values) {
@@ -190,8 +191,7 @@ const dataHour = () =>
 
 function renderUpdated() {
   const hour = dataHour();
-  if (!hour) return ($("updated").textContent = "No data loaded");
-  $("updated").textContent = `Readings for ${formatDateTime(hour)} WAT`;
+  $("updated").textContent = hour ? `Readings for ${formatDateTime(hour)} WAT` : "No data loaded";
 }
 
 /** One line under the title when the readings are old or a file could not be loaded. A reason is given only when known. */
@@ -230,13 +230,13 @@ function renderSummary() {
   const truncated = Math.floor(middle * 10 + 1e-6) / 10; // as EPA does before looking up a category
   $("m-median").replaceChildren(
     ...(list.length
-      ? [format(middle), unit(), " ", categoryTag(AQI.find((c) => truncated <= c.pm2_5))]
+      ? [format(middle), unit(), " ", categoryTag(AQI_CATEGORIES.find((c) => truncated <= c.maxPm25))]
       : ["Not available"]),
   );
 
-  const rated = cities().filter((p) => aqiOf(p) !== NO_AQI);
-  const unhealthy = AQI.findIndex((c) => c.name === "Unhealthy");
-  const count = rated.filter((p) => AQI.indexOf(aqiOf(p)) >= unhealthy).length;
+  const rated = cities().filter((p) => categoryOf(p) !== NO_AQI);
+  const unhealthy = AQI_CATEGORIES.findIndex((c) => c.name === "Unhealthy");
+  const count = rated.filter((p) => AQI_CATEGORIES.indexOf(categoryOf(p)) >= unhealthy).length;
   $("m-count").replaceChildren(
     ...(rated.length ? [String(count), element("small", { textContent: ` of ${rated.length}` })] : ["Not available"]),
   );
@@ -250,7 +250,7 @@ function renderSummary() {
           element("span", { className: "link", textContent: top.name }),
           unit(` ${format(top.pm2_5_24h_mean)}`),
           " ",
-          categoryTag(pollutantAqi(top, "pm2_5")),
+          categoryTag(pollutantCategory(top, "pm2_5")),
         ]
       : ["Not available"]),
   );
@@ -258,10 +258,10 @@ function renderSummary() {
 
 /** Colour key. The grey "Not available" entry appears only when a location has no index. */
 function renderLegend() {
-  const missing = cities().some((p) => aqiOf(p) === NO_AQI);
+  const missing = cities().some((p) => categoryOf(p) === NO_AQI);
   $("legend").replaceChildren(
     element("li", { className: "heading", textContent: "Air Quality Index (US EPA)" }),
-    ...[...AQI, ...(missing ? [NO_AQI] : [])].map((c) => {
+    ...[...AQI_CATEGORIES, ...(missing ? [NO_AQI] : [])].map((c) => {
       const chip = element("span", { className: "chip" });
       chip.style.background = c.color;
       return element("li", {}, chip, c.name);
@@ -372,17 +372,37 @@ function boundsOf(features) {
     [-Infinity, -Infinity],
   ];
   const extend = (c) => {
-    if (typeof c[0] !== "number") return c.forEach(extend);
+    if (typeof c[0] !== "number") {
+      for (const inner of c) extend(inner);
+      return;
+    }
     box[0] = [Math.min(box[0][0], c[0]), Math.min(box[0][1], c[1])];
     box[1] = [Math.max(box[1][0], c[0]), Math.max(box[1][1], c[1])];
   };
-  features.forEach((f) => extend(f.geometry.coordinates));
+  for (const f of features) extend(f.geometry.coordinates);
   return Number.isFinite(box[0][0]) ? box : null;
 }
 
 const nigeriaBounds = () => boundsOf(state.country?.features ?? []) ?? FALLBACK_BOUNDS;
 
 const coordinates = (c) => (typeof c[0] === "number" ? [c] : c.flatMap(coordinates));
+
+/** The [left, top] nearest the middle of the map that keeps a shape out of the covered boxes, or null. All in px. */
+function clearPosition(shape, covered, { spareX, spareY, space, foot }) {
+  let best = null;
+  let bestOffset = Infinity;
+  for (let left = space; left <= spareX - space + 1; left += 8) {
+    for (let top = space; top <= spareY - foot + 1; top += 8) {
+      const offset = Math.hypot(left - spareX / 2, top - spareY / 2);
+      if (offset >= bestOffset) continue;
+      const hidden = shape.some(([x, y]) =>
+        covered.some((r) => x + left > r[0] && x + left < r[2] && y + top > r[1] && y + top < r[3]),
+      );
+      if (!hidden) [best, bestOffset] = [[left, top], offset];
+    }
+  }
+  return best;
+}
 
 /** Show features as large as possible without the map buttons, legend or attribution covering them. */
 function fitClear(features, bounds, options) {
@@ -414,19 +434,9 @@ function fitClear(features, bounds, options) {
     const spareX = frame.width - (east.x - west.x) * scale;
     const spareY = frame.height - (west.y - east.y) * scale;
     const shape = points.map((p) => [(p.x - west.x) * scale, (p.y - east.y) * scale]);
-    let best = null; // the clear position nearest the middle of the map
-    for (let left = space; left <= spareX - space + 1; left += 8) {
-      for (let top = space; top <= spareY - foot + 1; top += 8) {
-        const offset = Math.hypot(left - spareX / 2, top - spareY / 2);
-        if (best && offset >= best.offset) continue;
-        const hidden = shape.some(([x, y]) =>
-          covered.some((r) => x + left > r[0] && x + left < r[2] && y + top > r[1] && y + top < r[3]),
-        );
-        if (!hidden) best = { offset, left, top };
-      }
-    }
+    const best = clearPosition(shape, covered, { spareX, spareY, space, foot });
     if (best) {
-      const { left, top } = best;
+      const [left, top] = best;
       return map.fitBounds(bounds, { ...options, padding: { left, top, right: spareX - left, bottom: spareY - top } });
     }
   }
@@ -493,10 +503,11 @@ async function initMap() {
       bounds: nigeriaBounds(),
       minZoom: 3.2, // low enough to fit the country on a small phone
       maxZoom: 10, // closer views would imply more detail than the model has
+      // Wide enough to place Nigeria clear of the buttons and legend on a phone.
       maxBounds: [
         [-14, -22],
         [30, 30],
-      ], // wide enough to place Nigeria clear of the buttons and legend on a phone
+      ],
       dragRotate: false,
       pitchWithRotate: false,
       attributionControl: { compact: false },
@@ -529,7 +540,7 @@ async function initMap() {
 function addLayers() {
   // Drawn at 2x. White margin, then a thin dark edge: yellow would be lost on a light map without it.
   // The selected marker is larger, with a wide white halo inside a dark outline.
-  for (const { name, color } of [...AQI, NO_AQI]) {
+  for (const { name, color } of [...AQI_CATEGORIES, NO_AQI]) {
     map.addImage(
       `square-${name}`,
       squareIcon(28, [
@@ -589,10 +600,11 @@ function addLayers() {
       "top-left": [0.8, 0.8],
       "top-right": [-0.8, 0.8],
     };
+    // Diagonal places for a name.
     const [toRight, toLeft] = [
       ["bottom-left", "top-left"],
       ["bottom-right", "top-right"],
-    ]; // diagonal places for a name
+    ];
     const anchors = (...names) => ["literal", names.flatMap((name) => [name, side[name]])];
     const lon = ["get", "lon"];
     // Fixed positions where names would otherwise crowd in the national view, by zoom:
@@ -743,19 +755,19 @@ function placeMarkers() {
   });
   for (let pass = 0, clear = false; !clear && pass < 60; pass += 1) {
     clear = true;
-    points.forEach((a, i) =>
-      points.slice(i + 1).forEach((b) => {
+    for (const [i, a] of points.entries()) {
+      for (const b of points.slice(i + 1)) {
         const [dx, dy] = [b.x - a.x, b.y - a.y];
         const axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y"; // the shorter way apart
         const gap = size - Math.max(Math.abs(dx), Math.abs(dy));
-        if (gap <= 0.1) return;
+        if (gap <= 0.1) continue;
         const push = ((axis === "x" ? dx : dy) < 0 ? -gap : gap) / 2;
         a[axis] -= push;
         b[axis] += push;
         a.moved = b.moved = true;
         clear = false;
-      }),
-    );
+      }
+    }
   }
   state.placed = new Map(points.map((p) => [p.id, p.moved ? map.unproject([p.x, p.y]).toArray() : p.at]));
 }
@@ -770,7 +782,7 @@ function drawMarkers() {
     features: cities().map((p) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: placeOf(p.id) },
-      properties: { id: p.id, name: p.name, category: aqiOf(p).name, lon: placeOf(p.id)[0] },
+      properties: { id: p.id, name: p.name, category: categoryOf(p).name, lon: placeOf(p.id)[0] },
     })),
   });
   markSelected();
@@ -864,7 +876,7 @@ function markSelected() {
         {
           type: "Feature",
           geometry: { type: "Point", coordinates: placeOf(state.selected) },
-          properties: { ...feature.properties, category: aqiOf(feature.properties).name },
+          properties: { ...feature.properties, category: categoryOf(feature.properties).name },
         },
       ]
     : [];
@@ -903,12 +915,12 @@ function dailyMean(series, last) {
 const aqiValue = (p) => (p.aqi >= 500 ? "500+" : String(p.aqi));
 
 function aqiText(p) {
-  const category = aqiOf(p);
+  const category = categoryOf(p);
   return category === NO_AQI ? "AQI not available" : `AQI ${aqiValue(p)} — ${category.name}`;
 }
 
 function renderAqi(p) {
-  const category = aqiOf(p);
+  const category = categoryOf(p);
   const chip = element("span", { className: "chip" });
   chip.style.background = category.color;
   const value = category === NO_AQI ? [] : [element("span", { className: "aqi-value", textContent: aqiValue(p) })];
@@ -942,7 +954,7 @@ function meanParts(p, key) {
 /** PM2.5 or PM10. The square belongs to the 24-hour average, which sets the category; the name appears only if it differs from the AQI's. */
 function primaryReading(p, { key, label, info }) {
   const [mean, note] = meanParts(p, key);
-  const category = pollutantAqi(p, key);
+  const category = pollutantCategory(p, key);
   const swatch = element("span", {
     className: "swatch",
     role: "img",
@@ -964,7 +976,7 @@ function primaryReading(p, { key, label, info }) {
       "24-hour avg ",
       element("strong", { textContent: mean }),
       ...note,
-      rated && category !== aqiOf(p) ? ` · ${category.name}` : "",
+      rated && category !== categoryOf(p) ? ` · ${category.name}` : "",
     ),
   );
 }
@@ -1022,7 +1034,7 @@ function renderPanel() {
   $("c-name").title = distanceText();
   renderAqi(p);
 
-  const main = aqiOf(p) !== NO_AQI && p.aqi_pollutant;
+  const main = categoryOf(p) !== NO_AQI && p.aqi_pollutant;
   // PM2.5 is the usual main pollutant and the first reading below, so only another one is named.
   $("c-main").textContent = main ? `Main pollutant: ${labelOf(main)}` : "";
   $("c-main").hidden = !main || main === "pm2_5";
@@ -1138,14 +1150,13 @@ function initChart() {
             callback(value) {
               const time = this.getLabelForValue(value);
               const hour = Number(formatWat(time, { hour: "2-digit" })) % 24;
-              const day = () => formatWat(time, { day: "numeric", month: "short" });
               if (state.hours === 24)
                 return hour === 0
-                  ? ["00:00", day()]
+                  ? ["00:00", dayOf(time)]
                   : hour % (this.width > 700 ? 3 : 6) === 0
                     ? formatHour(time)
                     : null;
-              return hour === 0 ? day().split(" ") : null; // two short lines fit a narrow panel
+              return hour === 0 ? dayOf(time).split(" ") : null; // two short lines fit a narrow panel
             },
           },
         },
@@ -1238,9 +1249,6 @@ function haversineKm([lon1, lat1], [lon2, lat2]) {
 
 const isPosition = ([lon, lat]) => isNumber(lon) && isNumber(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90;
 
-const isSelectable = ({ geometry, properties: p }) =>
-  Boolean(p?.id && p.name) && isPosition(geometry?.coordinates ?? []);
-
 /** The feature closest to a [lon, lat] point, as { id, km }. Ties are settled by id. */
 function nearest(point, features) {
   return features
@@ -1252,7 +1260,7 @@ function nearest(point, features) {
 function nearestToCentre() {
   const [[west, south], [east, north]] = nigeriaBounds();
   const centre = [(west + east) / 2, (south + north) / 2]; // not getCenter(), which shifts to make room for the buttons
-  const all = [...state.sites.values()].filter(isSelectable);
+  const all = [...state.sites.values()];
   const visible = map ? all.filter((f) => map.getBounds().contains(f.geometry.coordinates)) : [];
   return nearest(centre, visible.length ? visible : all)?.id ?? null;
 }
@@ -1304,7 +1312,7 @@ async function locate({ automatic = false } = {}) {
 
   const point = [coords.longitude, coords.latitude];
   if (!isPosition(point)) return fail("Your location could not be found.");
-  const site = nearest(point, [...state.sites.values()].filter(isSelectable));
+  const site = nearest(point, [...state.sites.values()]);
   if (!site) return fail("Location data has not loaded.");
   if (site.km > MAX_KM) return fail("You are outside the area covered.");
 
@@ -1337,8 +1345,8 @@ function select(id, { fly = false, showLabel = false } = {}) {
     $("panel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   if (!mapReady) return;
-  if (fly) nationalView = false;
   if (fly) {
+    nationalView = false;
     const center = feature.geometry.coordinates;
     const zoom = Math.max(map.getZoom(), 7);
     map.easeTo({ center, zoom, offset: [0, clearShift(center, zoom)], duration: 600 });
@@ -1412,9 +1420,7 @@ function initControls() {
     $(id).addEventListener("click", (event) => {
       const picked = event.target.closest("button");
       if (!picked) return;
-      $(id)
-        .querySelectorAll("button")
-        .forEach((b) => b.setAttribute("aria-pressed", String(b === picked)));
+      for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === picked));
       onPick(picked.dataset);
       renderChart();
     });
@@ -1425,7 +1431,9 @@ function initControls() {
     FITTED.matches ? $("readings").setAttribute("tabindex", "0") : $("readings").removeAttribute("tabindex");
   FITTED.addEventListener("change", setReadingsFocus);
   setReadingsFocus();
-  $("more").addEventListener("toggle", () => $("more").open && $("more").scrollIntoView({ block: "nearest" }));
+  $("more").addEventListener("toggle", () => {
+    if ($("more").open) $("more").scrollIntoView({ block: "nearest" });
+  });
 }
 
 initControls();
