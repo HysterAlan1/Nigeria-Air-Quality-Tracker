@@ -2,6 +2,8 @@
 
 A web map of air quality in 41 Nigerian cities, covering all 36 states and the Federal Capital Territory. Values are modelled estimates from the Copernicus Atmosphere Monitoring Service (CAMS), not ground sensor readings, so don't use them for medical or regulatory decisions.
 
+**Live site:** <https://hysteralan1.github.io/Nigeria-Air-Quality-Tracker/>
+
 ![Map of 41 cities coloured by air quality, beside one city's readings and chart](docs/screenshot.png)
 
 ## What you can do
