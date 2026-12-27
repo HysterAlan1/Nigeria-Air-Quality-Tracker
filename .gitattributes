@@ -1,0 +1,2 @@
+# Same line endings on every system, so data files and diffs do not change by platform.
+* text=auto eol=lf
