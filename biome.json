@@ -4,8 +4,9 @@
   "javascript": { "globals": ["maplibregl", "Chart"] },
   "linter": {
     "rules": {
+      "complexity": { "noImportantStyles": "off" },
       "style": { "noDescendingSpecificity": "off" },
-      "suspicious": { "noDuplicateProperties": "off" }
+      "suspicious": { "noDuplicateProperties": "off", "noRedundantUseStrict": "off" }
     }
   }
 }
