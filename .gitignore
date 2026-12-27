@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+.venv/
+.ruff_cache/
+
+# Node, if a tool creates it
+node_modules/
+
+# Keys
+.env
+
+# Editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local assistant files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursor/
+.cursorrules
+.aider*
+.github/copilot-instructions.md
