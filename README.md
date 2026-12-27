@@ -46,7 +46,7 @@ A web map of estimated air quality in 41 Nigerian cities, covering all 36 states
 
 **Ground sensors.** The script also writes a separate file of ground sensors from [OpenAQ](https://docs.openaq.org/) and [AirQo](https://platform.airqo.net/docs/api/intro/). The page does not show it. Without keys it holds only AirQo site locations and last-seen times. Model and sensor values are never combined.
 
-**Boundaries.** The national outline and state borders come from the [Nigeria COD-AB dataset](https://data.humdata.org/dataset/cod-ab-nga). The map uses a simplified copy, checked in the [boundary report](docs/boundary_report.md).
+**Boundaries.** The national outline and state borders come from the [Nigeria COD-AB dataset](https://data.humdata.org/dataset/cod-ab-nga). The map uses a simplified copy, no more than 100 m from the original lines.
 
 ## Method
 
@@ -184,14 +184,27 @@ python -m pip install "shapely>=2.1" pyproj
 python scripts/build_boundaries.py
 ```
 
+### Check your changes
+
+The tests need only Python. [Ruff](https://docs.astral.sh/ruff/) formats and checks the Python code, and [Biome](https://biomejs.dev/) (which needs Node.js) does the same for JavaScript and CSS.
+
+```bash
+python -m unittest discover tests
+python -m pip install ruff
+python -m ruff format
+python -m ruff check
+npx @biomejs/biome@2.6.12 check --write
+```
+
 ## Project structure
 
 ```text
 .github/workflows/   scheduled data update
 boundaries/source/   original COD-AB boundary files
 data/                files the page loads, written by the scripts
-docs/                AQI audit, boundary report, screenshot
+docs/                screenshot for this README
 scripts/             data and boundary scripts
+tests/               tests of the AQI and averages
 ```
 
 The page itself is `index.html`, `styles.css` and `app.js`.

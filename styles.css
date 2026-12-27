@@ -222,9 +222,10 @@ a {
   font: inherit;
   outline: none; /* .find shows the focus */
 }
+/* #clear works in every browser. */
 #search::-webkit-search-cancel-button {
   display: none;
-} /* #clear works in every browser */
+}
 #clear {
   position: absolute;
   top: 0;
@@ -334,10 +335,11 @@ a {
     "Segoe UI",
     sans-serif;
 }
+/* Never blocks the marker beneath. */
 .maplibregl-popup,
 .maplibregl-popup-content {
   pointer-events: none;
-} /* never blocks the marker beneath */
+}
 /* Below the map; inside its bottom-left corner on wide screens */
 .legend {
   display: grid;
@@ -389,13 +391,14 @@ a {
   font-size: 12px;
   line-height: 1.2;
 }
+/* Centred on the digits. */
 .aqi .chip {
   position: relative;
   top: -3px;
   grid-column: 1;
   width: 20px;
   height: 20px;
-} /* centred on the digits */
+}
 .aqi-value {
   font-size: 36px;
   font-weight: 600;
@@ -457,6 +460,7 @@ a {
   color: var(--ink);
   font-weight: 600;
 }
+/* The edge keeps yellow visible. */
 .swatch {
   display: inline-block;
   width: 8px;
@@ -464,7 +468,7 @@ a {
   margin-right: 6px;
   border-radius: 1px;
   box-shadow: 0 0 0 1px rgb(15 23 42 / 25%);
-} /* the edge keeps yellow visible */
+}
 
 /* Other pollutants */
 table {
@@ -511,11 +515,12 @@ tr:has(+ .about) > * {
   vertical-align: 1px;
   cursor: pointer;
 }
+/* Larger touch area. */
 .info::after {
   content: "";
   position: absolute;
   inset: -9px;
-} /* larger touch area */
+}
 .info:hover,
 .info:focus-visible,
 .info[aria-expanded="true"] {
