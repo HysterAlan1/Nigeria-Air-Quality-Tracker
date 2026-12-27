@@ -1,0 +1,11 @@
+{
+  "files": { "includes": ["app.js", "styles.css"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "javascript": { "globals": ["maplibregl", "Chart"] },
+  "linter": {
+    "rules": {
+      "style": { "noDescendingSpecificity": "off" },
+      "suspicious": { "noDuplicateProperties": "off" }
+    }
+  }
+}
