@@ -40,11 +40,9 @@ A web map of estimated air quality in 41 Nigerian cities, covering all 36 states
 
 **Resolution.** Open-Meteo lists the CAMS global forecast at 0.4° (about 45 km), in 3-hour steps. The API returns a value for every hour, so there are more hourly values than model steps.
 
-**Update frequency.** Open-Meteo lists a new CAMS global forecast every 12 hours. This project is set to fetch data every 2 hours once it is on GitHub. Until then, it updates only when you run the script.
+**Update frequency.** Open-Meteo lists a new CAMS global forecast every 12 hours. A GitHub Actions workflow fetches data every 2 hours. In a local copy, the data update only when you run the script.
 
 **Time zone.** Times are shown in West Africa Time (WAT, UTC+1).
-
-**Ground sensors.** The script also writes a separate file of ground sensors from [OpenAQ](https://docs.openaq.org/) and [AirQo](https://platform.airqo.net/docs/api/intro/). The page does not show it. Without keys it holds only AirQo site locations and last-seen times. Model and sensor values are never combined.
 
 **Boundaries.** The national outline and state borders come from the [Nigeria COD-AB dataset](https://data.humdata.org/dataset/cod-ab-nga). The map uses a simplified copy, no more than 100 m from the original lines.
 
@@ -112,19 +110,17 @@ The dashed line on the chart is the [WHO 2021 guideline](https://www.who.int/pub
 
 ```mermaid
 flowchart LR
-    A["Open-Meteo API<br/>CAMS model values"] --> C["build_data.py<br/>checks, averages, AQI"]
-    B["OpenAQ and AirQo<br/>ground sensors"] --> C
-    C --> D["Readings<br/>GeoJSON"]
-    C --> E["7-day history<br/>JSON"]
-    C --> F["Ground sensors<br/>GeoJSON, not shown"]
-    G["COD-AB boundaries"] --> H["build_boundaries.py<br/>checks, simplifies"]
-    H --> I["States and outline<br/>GeoJSON"]
-    D --> J["Web page<br/>map, panel and chart"]
-    E --> J
-    I --> J
+    A["Open-Meteo API<br/>CAMS model values"] --> B["build_data.py<br/>checks, averages, AQI"]
+    B --> C["Readings<br/>GeoJSON"]
+    B --> D["7-day history<br/>JSON"]
+    E["COD-AB boundaries"] --> F["build_boundaries.py<br/>checks, simplifies"]
+    F --> G["States and outline<br/>GeoJSON"]
+    C --> H["Web page<br/>map, panel and chart"]
+    D --> H
+    G --> H
 ```
 
-The page calls neither Open-Meteo nor the sensor networks. It loads the files in `data/` and checks for newer ones every 15 minutes while its tab is visible.
+The page does not call Open-Meteo itself. It loads the files in `data/` and checks for newer ones every 15 minutes while its tab is visible.
 
 ## Limitations
 
@@ -160,20 +156,6 @@ python -m http.server 8000
 ```
 
 Then open <http://localhost:8000>. The first command updates `data/` and is optional, because the project includes a copy of the data. If your system has no `python` command, try `python3`, or `py` on Windows.
-
-### Environment variables
-
-Both are optional and affect only the ground sensor file.
-
-- `OPENAQ_API_KEY` adds OpenAQ stations and readings. [Register for a free key](https://explore.openaq.org/register).
-- `AIRQO_API_TOKEN` adds readings to the AirQo sites.
-
-Set them in your shell, not in a file in the project:
-
-```bash
-export OPENAQ_API_KEY="your-key"      # macOS, Linux
-$env:OPENAQ_API_KEY = "your-key"      # Windows PowerShell
-```
 
 ### Rebuild the boundaries
 
@@ -211,12 +193,11 @@ The page itself is `index.html`, `styles.css` and `app.js`.
 
 ## Deployment and scheduled updates
 
-The repository includes a workflow, `.github/workflows/update.yml`, for GitHub Actions and Pages. It has not run yet, because the project is not on GitHub.
+The repository includes a workflow, `.github/workflows/update.yml`, for GitHub Actions and Pages. To set up your own copy:
 
 1. Push the contents of this folder to the root of a public GitHub repository.
 2. In **Settings → Pages**, choose **Deploy from a branch**, then your default branch and `/ (root)`.
-3. Optional: in **Settings → Secrets and variables → Actions**, add `OPENAQ_API_KEY` and `AIRQO_API_TOKEN`.
-4. In **Actions → Update air quality data**, choose **Run workflow** to test it.
+3. In **Actions → Update air quality data**, choose **Run workflow** to test it.
 
 The workflow then runs every 2 hours, at 7 minutes past the hour. It runs the data script, commits `data/` if anything changed, and asks Pages to rebuild. That last step is needed because [commits made by a workflow do not trigger a Pages build](https://docs.github.com/en/actions/concepts/security/github_token).
 
@@ -273,11 +254,10 @@ Lagos at 13:00 WAT on 27 December 2026, with some fields left out:
 - **"These readings are 16 hours old."** The page shows this when the newest reading is more than 3 hours old. Locally, run `python scripts/build_data.py` and reload. On GitHub, open the **Actions** tab, check the latest run's log, then choose **Run workflow**. If the schedule has been turned off, turn it back on there.
 - **The update ran, but the live site is still old.** Look in the workflow log for "Pages build not requested". Check that Pages is set to deploy from a branch.
 - **The workflow cannot commit.** In **Settings → Actions → General → Workflow permissions**, choose **Read and write permissions**.
-- **"Every feed failed; existing data files left unchanged."** No source could be reached. Check your connection and run the script again. If only some cities fail, they keep their earlier values and are marked `carried_forward`.
+- **"No city could be fetched; existing data files left unchanged."** Open-Meteo could not be reached or sent no usable data. Check your connection and run the script again. If only some cities fail, they keep their earlier values and are marked `carried_forward`.
 - **"Browsers block data files opened from disk."** Open the page through `python -m http.server 8000`, not by double-clicking `index.html`.
 - **"Python was not found" on Windows.** Install Python from [python.org](https://www.python.org/downloads/), then open a new terminal.
 - **PM10 shows "Not available".** The API returned no value for that hour, which can happen in extreme dust.
-- **AirQo readings are missing on GitHub.** AirQo may block GitHub's changing addresses. Site locations still load, and the page is not affected.
 
 ## Credits and licences
 
@@ -285,7 +265,6 @@ Lagos at 13:00 WAT on 27 December 2026, with some fields left out:
 
 - Air quality: contains modified [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/) information, through [Open-Meteo](https://open-meteo.com/en/licence), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open-Meteo's free API is [for non-commercial use](https://open-meteo.com/en/terms).
 - City coordinates: [GeoNames](https://www.geonames.org/export/), CC BY 4.0.
-- Ground sensor file: AirQo and, with a key, OpenAQ. Each OpenAQ station lists its own licence. AirQo's site list states none, so ask AirQo before reusing it.
 
 **Boundaries**
 

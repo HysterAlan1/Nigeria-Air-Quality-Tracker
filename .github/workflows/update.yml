@@ -25,10 +25,6 @@ jobs:
           python-version: "3.11"
 
       - name: Build data
-        env:
-          # Both are optional repository secrets. An unset secret arrives empty.
-          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
-          AIRQO_API_TOKEN: ${{ secrets.AIRQO_API_TOKEN }}
         run: python scripts/build_data.py
 
       - name: Commit if data changed
@@ -50,8 +46,3 @@ jobs:
       # this step the live site would keep serving old data.
       - name: Rebuild GitHub Pages
         if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api --method POST "repos/${{ github.repository }}/pages/builds" \
-            || echo "::warning::Pages build not requested. Is Pages set to deploy from a branch?"
